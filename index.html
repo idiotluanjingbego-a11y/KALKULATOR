@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kalkulator Super Megah & Fun</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #38bdf8;
+      --text: #f8fafc;
+      --btn-bg: #334155;
+      --btn-hover: #475569;
+    }
+
+    [data-theme="cyberpunk"] {
+      --bg: #180222;
+      --card: #280838;
+      --accent: #ff007f;
+      --text: #00f6ff;
+      --btn-bg: #3b0954;
+      --btn-hover: #5c0f82;
+    }
+
+    [data-theme="retro"] {
+      --bg: #2d2a2e;
+      --card: #403e41;
+      --accent: #ffd866;
+      --text: #fcfcfa;
+      --btn-bg: #5b585c;
+      --btn-hover: #78757a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 20px; transition: all 0.3s; }
+    
+    .container { width: 100%; max-width: 420px; background: var(--card); border-radius: 20px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+    
+    /* Quote Motivasi */
+    .quote-box { font-size: 0.85rem; text-align: center; color: var(--accent); margin-bottom: 12px; font-style: italic; min-height: 38px; }
+    
+    /* Header & Theme Select */
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+    .header h2 { font-size: 1.1rem; color: var(--accent); }
+    select { background: var(--btn-bg); color: var(--text); border: none; padding: 6px 10px; border-radius: 8px; outline: none; }
+
+    /* Display Section */
+    .display-box { background: rgba(0,0,0,0.3); padding: 15px; border-radius: 12px; text-align: right; margin-bottom: 15px; }
+    .natural-input { width: 100%; background: transparent; border: none; border-bottom: 1px solid var(--btn-hover); color: var(--accent); text-align: right; font-size: 0.9rem; padding: 5px; outline: none; margin-bottom: 8px; }
+    .expression { font-size: 1rem; color: #94a3b8; min-height: 24px; overflow-x: auto; }
+    .result { font-size: 2.2rem; font-weight: bold; color: var(--text); word-wrap: break-word; min-height: 45px; }
+
+    /* Buttons Layout */
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tab-btn { flex: 1; padding: 8px; border: none; background: var(--btn-bg); color: var(--text); border-radius: 8px; cursor: pointer; font-size: 0.85rem; }
+    .tab-btn.active { background: var(--accent); color: #000; font-weight: bold; }
+
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .scientific-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+    
+    button { padding: 16px; border: none; background: var(--btn-bg); color: var(--text); font-size: 1.2rem; border-radius: 12px; cursor: pointer; transition: transform 0.1s, background 0.2s; }
+    button:active { transform: scale(0.92); }
+    button.op { color: var(--accent); font-weight: bold; }
+    button.action { background: var(--accent); color: #000; font-weight: bold; }
+
+    /* History & Easter Egg Popup */
+    .history-box { margin-top: 15px; background: rgba(0,0,0,0.2); padding: 10px; border-radius: 10px; max-height: 120px; overflow-y: auto; font-size: 0.85rem; }
+    .history-item { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05); cursor: pointer; }
+    
+    /* Easter Egg Animasi Popup */
+    .easter-egg { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0); background: var(--accent); color: #000; padding: 20px; border-radius: 15px; text-align: center; font-weight: bold; transition: transform 0.3s ease-in-out; z-index: 100; box-shadow: 0 0 20px var(--accent); }
+    .easter-egg.show { transform: translate(-50%, -50%) scale(1); }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Quote Motivasi Random -->
+  <div class="quote-box" id="quoteBox">"Matematika adalah bahasa alam semesta."</div>
+
+  <!-- Header & Pilih Tema -->
+  <div class="header">
+    <h2>Kalkulator Pro</h2>
+    <select id="themeSelect" onchange="changeTheme(this.value)">
+      <option value="default">Default Dark</option>
+      <option value="cyberpunk">Cyberpunk Neon</option>
+      <option value="retro">Retro Arcade</option>
+    </select>
+  </div>
+
+  <!-- Display -->
+  <div class="display-box">
+    <!-- Input Bahasa Alami -->
+    <input type="text" id="naturalInput" class="natural-input" placeholder="Atau ketik: 20% dari 150000..." onkeydown="handleNaturalInput(event)">
+    <div class="expression" id="exprDisplay"></div>
+    <div class="result" id="resDisplay">0</div>
+  </div>
+
+  <!-- Tab Mode Scientific / Biasa -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="toggleScientific(false)">Standar</button>
+    <button class="tab-btn" onclick="toggleScientific(true)">Scientific</button>
+  </div>
+
+  <!-- Scientific Keyboard (Hidden by default) -->
+  <div class="scientific-grid" id="sciGrid" style="display: none;">
+    <button onclick="appendFunc('Math.sin(')">sin</button>
+    <button onclick="appendFunc('Math.cos(')">cos</button>
+    <button onclick="appendFunc('Math.tan(')">tan</button>
+    <button onclick="appendFunc('Math.sqrt(')">√</button>
+    <button onclick="appendFunc('Math.log10(')">log</button>
+    <button onclick="appendChar('**')">^</button>
+    <button onclick="appendChar('(')">(</button>
+    <button onclick="appendChar(')')">)</button>
+  </div>
+
+  <!-- Keypad Utama -->
+  <div class="grid">
+    <button onclick="clearAll()" style="color: #ef4444;">AC</button>
+    <button onclick="deleteChar()" class="op">DEL</button>
+    <button onclick="appendChar('%')" class="op">%</button>
+    <button onclick="appendChar('/')" class="op">÷</button>
+
+    <button onclick="appendChar('7')">7</button>
+    <button onclick="appendChar('8')">8</button>
+    <button onclick="appendChar('9')">9</button>
+    <button onclick="appendChar('*')" class="op">×</button>
+
+    <button onclick="appendChar('4')">4</button>
+    <button onclick="appendChar('5')">5</button>
+    <button onclick="appendChar('6')">6</button>
+    <button onclick="appendChar('-')" class="op">-</button>
+
+    <button onclick="appendChar('1')">1</button>
+    <button onclick="appendChar('2')">2</button>
+    <button onclick="appendChar('3')">3</button>
+    <button onclick="appendChar('+')" class="op">+</button>
+
+    <button onclick="appendChar('0')">0</button>
+    <button onclick="appendChar('.')">.</button>
+    <button onclick="calculate()" class="action" style="grid-column: span 2;">=</button>
+  </div>
+
+  <!-- Riwayat Perhitungan -->
+  <div class="history-box" id="historyBox">
+    <div style="font-size: 0.75rem; color: #64748b; margin-bottom: 5px;">Riwayat Perhitungan 📝</div>
+  </div>
+</div>
+
+<!-- Easter Egg Popup -->
+<div class="easter-egg" id="easterEgg">🎉 Secret Unlocked! You found the Easter Egg! 🚀</div>
+
+<script>
+  let expr = '';
+  const exprDisplay = document.getElementById('exprDisplay');
+  const resDisplay = document.getElementById('resDisplay');
+  const historyBox = document.getElementById('historyBox');
+  const quoteBox = document.getElementById('quoteBox');
+  const easterEgg = document.getElementById('easterEgg');
+
+  // Quotes Motivasi Random
+  const quotes = [
+    "\"Jangan takut gagal, takutlah tidak pernah mencoba!\"",
+    "\"Matematika adalah kebenaran yang indah.\"",
+    "\"Setiap masalah pasti punya penyelesaian.\"",
+    "\"Hitunglah kebahagiaanmu hari ini! ✨\"",
+    "\"Fokus pada proses, hasil akan menyusul.\""
+  ];
+  quoteBox.innerText = quotes[Math.floor(Math.random() * quotes.length)];
+
+  // Suara Beep Sederhana dengan Web Audio API
+  function playSound() {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.frequency.value = 400;
+    gain.gain.value = 0.05;
+    osc.start();
+    osc.stop(ctx.currentTime + 0.05);
+  }
+
+  function appendChar(c) {
+    playSound();
+    expr += c;
+    exprDisplay.innerText = expr;
+  }
+
+  function appendFunc(f) {
+    playSound();
+    expr += f;
+    exprDisplay.innerText = expr;
+  }
+
+  function clearAll() {
+    playSound();
+    expr = '';
+    exprDisplay.innerText = '';
+    resDisplay.innerText = '0';
+  }
+
+  function deleteChar() {
+    playSound();
+    expr = expr.slice(0, -1);
+    exprDisplay.innerText = expr;
+  }
+
+  function calculate() {
+    playSound();
+    if (!expr) return;
+
+    // Cek Easter Egg
+    if (expr === '1337') {
+      showEasterEgg("🚀 LEET CODE UNLOCKED! Kamu Hacker Sejati!");
+    } else if (expr === '69') {
+      showEasterEgg("😏 Nice Number!");
+    }
+
+    try {
+      let formattedExpr = expr.replace(/%/g, '/100');
+      let result = eval(formattedExpr);
+      
+      // Tambah ke Riwayat
+      addHistory(expr, result);
+
+      resDisplay.innerText = result;
+      expr = result.toString();
+    } catch (e) {
+      resDisplay.innerText = "Error ❌";
+    }
+  }
+
+  // Kalkulator Kalimat Bahasa Alami
+  function handleNaturalInput(e) {
+    if (e.key === 'Enter') {
+      const input = e.target.value.toLowerCase();
+      
+      // Contoh regex sederhana: "20% dari 150000"
+      const percentMatch = input.match(/(\d+)%\s*dari\s*(\d+)/);
+      if (percentMatch) {
+        const percent = parseFloat(percentMatch[1]);
+        const total = parseFloat(percentMatch[2]);
+        const res = (percent / 100) * total;
+        resDisplay.innerText = res;
+        addHistory(`${percent}% dari ${total}`, res);
+        e.target.value = '';
+        return;
+      }
+
+      try {
+        let res = eval(input);
+        resDisplay.innerText = res;
+        addHistory(input, res);
+        e.target.value = '';
+      } catch (err) {
+        resDisplay.innerText = "Tidak mengerti 🤖";
+      }
+    }
+  }
+
+  function addHistory(exp, res) {
+    const item = document.createElement('div');
+    item.className = 'history-item';
+    item.innerHTML = `<span>📊 ${exp}</span> <strong>${res}</strong>`;
+    item.onclick = () => {
+      expr = res.toString();
+      exprDisplay.innerText = expr;
+    };
+    historyBox.prepend(item);
+  }
+
+  function toggleScientific(show) {
+    document.getElementById('sciGrid').style.display = show ? 'grid' : 'none';
+    const btns = document.querySelectorAll('.tab-btn');
+    btns[0].classList.toggle('active', !show);
+    btns[1].classList.toggle('active', show);
+  }
+
+  function changeTheme(theme) {
+    if (theme === 'default') {
+      document.body.removeAttribute('data-theme');
+    } else {
+      document.body.setAttribute('data-theme', theme);
+    }
+  }
+
+  function showEasterEgg(msg) {
+    easterEgg.innerText = msg;
+    easterEgg.classList.add('show');
+    setTimeout(() => {
+      easterEgg.classList.remove('show');
+    }, 2500);
+  }
+</script>
+</body>
+</html>
+
